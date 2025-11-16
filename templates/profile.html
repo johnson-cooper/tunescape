@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    <title>{{ user.username }}'s Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <script
+    src="https://code.jquery.com/jquery-3.7.1.min.js"
+    integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+    crossorigin="anonymous"></script>
+    <link href="https://cdn.datatables.net/v/bs5/dt-2.1.3/r-3.0.2/datatables.min.css" rel="stylesheet">
+   
+    <script src="https://cdn.datatables.net/v/bs5/dt-2.1.3/r-3.0.2/datatables.min.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+          <a class="navbar-brand" href="{{ url_for('index') }}">Tunescape</a>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+              <li class="nav-item">
+                <a class="nav-link" aria-current="page" href="{{ url_for('index') }}">Home</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{{ url_for('feed') }}">Feed</a>
+              </li>
+              <li class="nav-item">
+                {% if current_user.is_authenticated %}
+                <a class="nav-link active" href="{{ url_for('profile', user_id=current_user.id) }}">Profile</a>
+                {% else %}
+                <a class="nav-link" href="{{ url_for('sign_in') }}">Login</a>
+                {% endif %}
+              </li>
+            </ul>
+            <form class="d-flex" action="{{ url_for('search') }}" method="get">
+              <input class="form-control me-2" type="text" name="query" type="search" placeholder="Search" aria-label="Search">
+              <button class="btn btn-outline-dark" type="submit">Search</button>
+            </form>
+          </div>
+        </div>
+      </nav>
+
+      <ul class="nav nav-tabs" id="myTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button" role="tab" aria-controls="profile" aria-selected="true">Profile</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="uploads-tab" data-bs-toggle="tab" data-bs-target="#uploads" type="button" role="tab" aria-controls="uploads" aria-selected="false">Uploads</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="likes-tab" data-bs-toggle="tab" data-bs-target="#likes" type="button" role="tab" aria-controls="likes" aria-selected="false">Likes</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="followers-tab" data-bs-toggle="tab" data-bs-target="#followers" type="button" role="tab" aria-controls="followers" aria-selected="false">Followers</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="following-tab" data-bs-toggle="tab" data-bs-target="#following" type="button" role="tab" aria-controls="following" aria-selected="false">Following</button>
+        </li>
+    </ul>
+    
+    <div class="tab-content" id="myTabContent">
+        <div class="tab-pane fade show active text-center" id="profile" role="tabpanel" aria-labelledby="profile-tab">
+            <h5 class = "pt-3">{{ user.username }}'s Profile</h5>
+    
+            <!-- Display Profile Picture -->
+            {% if user.profile_picture %}
+                <img src="{{ url_for('static', filename='profile_pictures/' ~ user.profile_picture) }}" alt="Profile Picture" style="max-width: 200px; max-height: 200px;"><br>
+            {% else %}
+                <img src="{{ url_for('static', filename='profile_pictures/default.png') }}" alt="Default Profile Picture" style="max-width: 200px; max-height: 200px;"><br>
+            {% endif %}
+            
+            <!-- Display Description -->
+            {% if user.description %}
+                <p>{{ user.description }}</p>
+            {% else %}
+                <p>No description provided.</p>
+            {% endif %}
+        
+            <p>Followers: {{ follower_count }}</p>
+        
+            {% if is_following %}
+                <form action="{{ url_for('unfollow_user', followed_id=user.id) }}" method="post">
+                    <button class="btn btn-outline-danger" type="submit">Unfollow</button>
+                </form>
+            {% else %}
+                <form action="{{ url_for('follow_user', followed_id=user.id) }}" method="post">
+                    <button class="btn btn-outline-dark" type="submit">Follow</button>
+                </form>
+            {% endif %}
+            <br>
+            
+            {% if current_user.is_authenticated and current_user.id == user.id %}
+                
+                <p>Settings:</p>
+                <a href="{{ url_for('upload') }}" class="btn btn-outline-dark m-1">Upload Page</a>
+                
+                <a href="{{ url_for('edit_profile') }}" class="btn btn-outline-dark m-1">Edit Profile</a> <!-- Edit Profile Link -->
+                <br>
+                <a href="{{ url_for('sign_out') }}" class="btn btn-outline-danger m-1">Sign Out</a>
+            {% endif %}
+        </div>
+        
+        <div class="tab-pane fade p-5" id="uploads" role="tabpanel" aria-labelledby="uploads-tab">
+          <div class="container">
+            <h5 class = "pt-3">Uploads</h5>
+            <table id="Song-Table" class="table table-hover table-active">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Artwork</th>
+                    <th scope="col">Title</th>
+                    {% if current_user.is_authenticated and current_user.id == user.id %}
+                    <th scope="col">Actions</th>
+                    {% endif %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for upload in uploads %}
+                  <tr>
+                    <th scope="row">{{ loop.index }}</th>
+                    <td>
+                      {% if upload[2] %}
+                        <img src="{{ url_for('static', filename='artworks/' ~ upload[2]) }}" alt="Artwork" style="max-width: 50px; max-height: 50px;">
+                      {% endif %}
+                    </td>
+                    <td>
+                      <a href="{{ url_for('song_details', song_id=upload[1]) }}">{{ upload[0] }}</a>
+                    </td>
+                    {% if current_user.is_authenticated and current_user.id == user.id %}
+                    <td>
+                      <form action="{{ url_for('delete_upload') }}" method="post" style="display:inline;">
+                        <input type="hidden" name="id" value="{{ upload[1] }}">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                      </form>
+                    </td>
+                    {% endif %}
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+        </div>
+      </div>
+        <div class="tab-pane fade p-5" id="likes" role="tabpanel" aria-labelledby="likes-tab">
+          <div class="container">
+            <h5 class = "pt-3">Liked Songs</h5>
+            <table class="table table-active" id ="Likes-Table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Artwork</th>
+                  <th scope="col">Song Title</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for song in liked_songs %}
+                <tr>
+                  <th scope="row">{{ loop.index }}</th> <!-- Display the row number -->
+                  <td>
+                    {% if song[2] %}
+                      <img src="{{ url_for('static', filename='artworks/' ~ song[2]) }}" alt="Artwork" style="max-width: 100px; max-height: 100px;">
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{{ url_for('song_details', song_id=song[1]) }}">{{ song[0] }}</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+        </div>
+        </div>
+        
+        <div class="tab-pane fade p-5" id="followers" role="tabpanel" aria-labelledby="followers-tab">
+          <div class="container">
+            <h5 class = "pt-3">Followers</h5>
+            <table class="table table-active" id="Followers-Table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Profile Picture</th>
+                  <th scope="col">Name</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for follower in followers %}
+                <tr>
+                  <th scope="row">{{ loop.index }}</th> <!-- Display the row number -->
+                  <td>
+                    <a href="{{ url_for('profile', user_id=follower[0]) }}">
+                      {% if follower[2] %}
+                        <img src="{{ url_for('static', filename='profile_pictures/' ~ follower[2]) }}" alt="{{ follower[1] }}'s profile picture" width="50" height="50">
+                      {% else %}
+                        <img src="{{ url_for('static', filename='profile_pictures/default.png') }}" alt="Default profile picture" width="50" height="50">
+                      {% endif %}
+                    </a>
+                  </td>
+                  <td>
+                    <a href="{{ url_for('profile', user_id=follower[0]) }}">{{ follower[1] }}</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+        </div>
+        
+        </div>
+        <div class="tab-pane fade p-5" id="following" role="tabpanel" aria-labelledby="following-tab">
+          <div class="container">
+            <h5 class = "pt-3">Following</h5>
+            <table class="table table-active" id="Following-Table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Profile Picture</th>
+                  <th scope="col">Name</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for followed_user in following %}
+                <tr>
+                  <th scope="row">{{ loop.index }}</th> <!-- Display the row number -->
+                  <td>
+                    <a href="{{ url_for('profile', user_id=followed_user[0]) }}">
+                      {% if followed_user[2] %}
+                        <img src="{{ url_for('static', filename='profile_pictures/' ~ followed_user[2]) }}" alt="{{ followed_user[1] }}'s profile picture" width="50" height="50">
+                      {% else %}
+                        <img src="{{ url_for('static', filename='profile_pictures/default.png') }}" alt="Default profile picture" width="50" height="50">
+                      {% endif %}
+                    </a>
+                  </td>
+                  <td>
+                    <a href="{{ url_for('profile', user_id=followed_user[0]) }}">{{ followed_user[1] }}</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+        </div>
+    </div>
+    </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+<script>
+  
+$(document).ready(function(){
+  $('#Song-Table').DataTable( {
+    language: {
+        emptyTable: 'No Results'
+    },
+    responsive: true,
+
+    lengthChange: false
+} );
+
+$('#Likes-Table').DataTable( {
+  language: {
+        emptyTable: 'No Results'
+    },
+    responsive: true,
+    lengthChange: false
+} );
+
+$('#Followers-Table').DataTable( {
+  language: {
+        emptyTable: 'No Results'
+    },
+    responsive: true,
+    info: false,
+    lengthChange: false
+} );
+
+$('#Following-Table').DataTable( {
+  language: {
+        emptyTable: 'No Results'
+    },
+    responsive: true,
+    lengthChange: false
+} );
+
+});
+</script>
+</body>
+</html>

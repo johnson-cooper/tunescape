@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Persistent Audio Player</title>
+    <style>
+        /* Add your CSS for the audio player here */
+    </style>
+</head>
+<body>
+    <audio id="audio" controls></audio>
+    <button id="play">Play</button>
+    <button id="pause" style="display:none;">Pause</button>
+    <button id="prev">Prev</button>
+    <button id="next">Next</button>
+    <input type="range" id="volume" min="0" max="100" value="100">
+    <span id="current-time">0:00</span> / <span id="total-time">0:00</span>
+    <canvas id="visualizer"></canvas>
+
+    <script src="https://cdn.jsdelivr.net/npm/howler"></script>
+    <script src="{{ url_for('static', filename='js/playback.js') }}"></script>
+    <script>
+window.addEventListener('beforeunload', () => {
+    // Save the current state to local storage
+    localStorage.setItem('currentTime', audioElement.currentTime);
+    localStorage.setItem('currentSrc', audioElement.src);
+});
+
+window.addEventListener('load', () => {
+    // Restore the state from local storage
+    const savedTime = localStorage.getItem('currentTime');
+    const savedSrc = localStorage.getItem('currentSrc');
+
+    if (savedSrc) {
+        audioElement.src = savedSrc;
+        audioElement.currentTime = savedTime || 0;
+        audioElement.play(); // Resume playing automatically
+    }
+});
+
+    </script>
+</body>
+</html>

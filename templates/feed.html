@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    <title>Feed</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <script
+    src="https://code.jquery.com/jquery-3.7.1.min.js"
+    integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+    crossorigin="anonymous"></script>
+    <link href="https://cdn.datatables.net/v/bs5/dt-2.1.3/r-3.0.2/datatables.min.css" rel="stylesheet">
+   
+    <script src="https://cdn.datatables.net/v/bs5/dt-2.1.3/r-3.0.2/datatables.min.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+          <a class="navbar-brand" href="{{ url_for('index') }}">Tunescape</a>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+              <li class="nav-item">
+                <a class="nav-link" aria-current="page" href="{{ url_for('index') }}">Home</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link active" href="{{ url_for('feed') }}">Feed</a>
+              </li>
+              <li class="nav-item">
+                {% if current_user.is_authenticated %}
+                <a class="nav-link" href="{{ url_for('profile', user_id=current_user.id) }}">Profile</a>
+                {% else %}
+                <a class="nav-link" href="{{ url_for('sign_in') }}">Login</a>
+                {% endif %}
+              </li>
+            </ul>
+            <form class="d-flex" action="{{ url_for('search') }}" method="get">
+              <input class="form-control me-2" type="text" name="query" type="search" placeholder="Search" aria-label="Search">
+              <button class="btn btn-outline-dark" type="submit">Search</button>
+            </form>
+          </div>
+        </div>
+      </nav>
+      <div class = "container">
+    <h3 class="text-dark pt-5">Feed</h3>
+    <p class ="text-dark pt-2 pb-2">This is where the magic happens ♥</p>
+    
+
+
+
+
+    
+    <table id="Song-Table" class="table table-hover table-active">
+        <thead>
+          <tr>
+            <th scope="col">Artwork</th>
+            <th scope="col">Title</th>
+            <th scope="col">Uploader</th>
+            <th scope="col">Uploaded On</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for upload in uploads %}
+          <tr>
+            <td>
+              {% if upload[3] %} <!-- Check if artwork_filename exists -->
+                <img src="{{ url_for('static', filename='artworks/' ~ upload[3]) }}" alt="Artwork" style="max-width: 100px; max-height: 100px;">
+              {% endif %}
+            </td>
+            <td><a href="{{ url_for('song_details', song_id=upload[4]) }}">{{ upload[1] }}</a></td>
+            <td><strong>{{ upload[0] }}</strong></td>
+            <td>{{ upload[2] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+    <script>
+
+      $(document).ready(function(){
+        $('#Song-Table').DataTable( {
+          language: {
+        emptyTable: 'No Results'
+    },
+          responsive: true,
+          info: false,
+          lengthChange: false
+      } );
+      
+      });
+      </script>    
+</body>
+</html>
