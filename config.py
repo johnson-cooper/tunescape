@@ -1,7 +1,9 @@
-import os 
+import os
 
 class Config:
-    MYSQL_HOST = os.environ.get('DB_HOST', 'localhost')
+    SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret')
+    # If you use Flask-MySQLdb / mysqlclient:
+    MYSQL_HOST = os.environ.get('DB_HOST')
     MYSQL_USER = os.environ.get('DB_USER')
     MYSQL_PASSWORD = os.environ.get('DB_PASSWORD')
     MYSQL_DB = os.environ.get('DB_NAME')
